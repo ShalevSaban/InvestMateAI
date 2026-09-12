@@ -16,6 +16,14 @@ class CacheService:
         return get_redis_client()
 
     @staticmethod
+    def _normalize(question: str) -> str:
+        """
+        Normalizes a question so trivial variations share one cache entry.
+        "Apartment in Tel Aviv " and "apartment in  tel aviv" -> same key.
+        """
+        return " ".join(question.lower().split())
+
+    @staticmethod
     def get_search_criteria(question: str) -> Optional[dict]:
         """
         Returns cached criteria for a question.
@@ -31,7 +39,7 @@ class CacheService:
             return None
 
         try:
-            key = f"criteria:{question}"
+            key = f"criteria:{CacheService._normalize(question)}"
             data = client.get(key)
 
             if data:
@@ -62,7 +70,8 @@ class CacheService:
             return False
 
         try:
-            key = f"criteria:{question}"
+            normalized = CacheService._normalize(question)
+            key = f"criteria:{normalized}"
             ttl = Config.CRITERIA_TTL_DAYS * 86400  # days to seconds
 
             # Save with TTL
@@ -72,9 +81,10 @@ class CacheService:
                 json.dumps(criteria, ensure_ascii=False)
             )
 
-            # Track by timestamp (for LRU cleanup)
+            # Track by timestamp (for LRU cleanup).
+            # חייב להיות אותו מפתח מנורמל, אחרת ה-cleanup לא ימחק את הערכים בפועל.
             timestamp = client.time()[0]
-            client.zadd("criteria_keys", {question: timestamp})
+            client.zadd("criteria_keys", {normalized: timestamp})
 
             # Cleanup if exceeded maximum
             CacheService._cleanup_old_entries(client)

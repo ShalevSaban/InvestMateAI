@@ -4,16 +4,23 @@ import json
 import re
 from dotenv import load_dotenv
 
+from app.config import Config
 
 load_dotenv()
-openai.api_key = os.getenv("OPENAI_API_KEY")
+
+# כתובת הספק נקבעת ב-.env — ברירת המחדל היא OpenAI
+openai.api_key = Config.LLM_API_KEY
+openai.api_base = Config.LLM_API_BASE
+MODEL = Config.LLM_MODEL
 
 
 class GPTService:
     @staticmethod
     def extract_search_criteria(question: str) -> dict:
+        # ⚠️ שאלת המשתמש נמצאת בסוף הפרומפט בכוונה:
+        # כך כל בלוק ההוראות הוא prefix קבוע וניתן ל-prompt caching אצל הספק.
         prompt = f"""
-You are a real estate assistant. A user asked: "{question}"
+You are a real estate assistant.
 
 Extract a JSON object with the following keys:
 - city (string or null)
@@ -119,11 +126,13 @@ If the term is ambiguous (e.g., “Center”), assume the user means “city cen
 
 Output all values in English. Do not explain or include translations in the output — only the normalized English terms in the `description_filters` list.
 
+Now apply all of the above to this user question:
+"{question}"
 """
 
         try:
             response = openai.ChatCompletion.create(
-                model="gpt-5-mini",
+                model=MODEL,
                 messages=[
                     {
                         "role": "system",
@@ -172,7 +181,7 @@ Output only the JSON. No explanations.
 
         try:
             response = openai.ChatCompletion.create(
-                model="gpt-5-mini",
+                model=MODEL,
                 messages=[
                     {"role": "system", "content": "You are a dashboard assistant."},
                     {"role": "user", "content": prompt},
@@ -234,7 +243,7 @@ Output only the JSON. No explanations.
         """
 
         response = openai.ChatCompletion.create(
-            model="gpt-5-mini",
+            model=MODEL,
             messages=[{"role": "user", "content": prompt}]
 
         )
