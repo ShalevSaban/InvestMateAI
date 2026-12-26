@@ -5,6 +5,8 @@ from unittest.mock import patch
 import pytest
 from jose import jwt
 
+from app.utils.jwt import ALGORITHM, SECRET_KEY
+
 OWNER = {"full_name": "Owner Agent", "email": "owner@example.com",
          "password": "password123", "phone_number": "0501111111"}
 OTHER = {"full_name": "Other Agent", "email": "other@example.com",
@@ -82,8 +84,8 @@ def test_another_agent_is_rejected(client, agents, conversation_store, method, p
 @pytest.mark.parametrize("token", [
     "not-a-jwt",
     jwt.encode({"sub": OWNER["email"], "exp": datetime.utcnow() - timedelta(minutes=1)},
-               "test", algorithm="HS256"),
-    jwt.encode({"sub": OWNER["email"]}, "wrong-key", algorithm="HS256"),
+               SECRET_KEY, algorithm=ALGORITHM),
+    jwt.encode({"sub": OWNER["email"]}, "wrong-key", algorithm=ALGORITHM),
 ])
 def test_bad_token_is_rejected(client, agents, token):
     (owner_id, _), _ = agents
