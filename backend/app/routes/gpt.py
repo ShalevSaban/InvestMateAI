@@ -4,6 +4,7 @@ from app.database import get_db
 from app.services.chat_service import process_chat_question
 from app.services.cache_service import CacheService
 from app.services.conversation_cache import ConversationCache
+from app.utils.auth_deps import require_own_agent
 
 router = APIRouter(prefix="/gpt", tags=["GPT"])
 
@@ -29,9 +30,8 @@ def get_cache_stats():
 
 @router.get("/conversations/{agent_id}")
 def get_agent_conversations(
-        agent_id: str,
+        agent_id: str = Depends(require_own_agent),
         limit: int = 10,
-        db: Session = Depends(get_db)
 ):
     """Get conversation history for agent"""
     conversations = ConversationCache.get_agent_conversations(agent_id, limit)
@@ -43,7 +43,7 @@ def get_agent_conversations(
 
 
 @router.delete("/conversations/{agent_id}")
-def delete_agent_conversations(agent_id: str):
+def delete_agent_conversations(agent_id: str = Depends(require_own_agent)):
     """Delete all conversations for agent"""
     deleted = ConversationCache.delete_agent_data(agent_id)
     if deleted is None:

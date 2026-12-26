@@ -83,7 +83,8 @@ container named `web`, which no longer exists.
 - **Every LLM call must parse defensively** — strip fenced code blocks, `re.search(r"\{.*\}", ...)`,
   return a safe default on failure.
 - Agent scoping: property routes take `current_agent = Depends(get_current_agent)` and filter by
-  `agent_id`. An agent can only touch their own rows.
+  `agent_id`; routes with `{agent_id}` in the path use `Depends(require_own_agent)`. An agent can only
+  touch their own data. The public agent list returns id and name only.
 - Frontend: add endpoints to the `api` object in `frontend/src/utils/api.ts`, never inline `fetch` in a
   page. Tailwind only, no CSS-in-JS. `lucide-react` icons, `react-hot-toast` notifications.
 
@@ -124,9 +125,8 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
    created (or the compose file is pointed at the root `.env`).
 3. **`Makefile` targets `docker-compose exec web`**, but the compose service is named `backend`. Every
    `make test` / `make upgrade` / `make logs` target is stale.
-4. **`GET /agents/health` is shadowed.** It is registered after `GET /agents/{agent_id}`, so FastAPI
-   matches the parameterised route first and returns 404 "Agent not found". The frontend's wake-up ping
-   still wakes the suspended Fly machine, which is all it needs.
+4. **Static `/agents/...` routes must be registered before `/{agent_id}`**, or the parameterised route
+   captures them.
 5. **Unscoped chat crashes on results.** In `chat_service.process_chat_question`, the
    `track_property_mention` loop runs outside the `if agent:` guard and dereferences `agent.id`. With
    `agent_id=None` (or the Telegram "all agents" option, which passes the literal string `"all"`) *and*
@@ -176,6 +176,8 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
       handle a `None` client.
 - [ ] Schema change -> the model in `backend/app/models/` is the source of truth today
       (`create_tables()`); fixing Alembic first is the right move before relying on migrations.
+- [ ] Before a PR is ready, have a fresh reviewer follow [REVIEW.md](REVIEW.md)
+      (the `reviewer` agent in `.claude/agents/`).
 - [ ] Re-run `pytest backend/app/tests/ -v` and, for frontend changes, `cd frontend && npm run build`.
 
 ## Context hygiene (instruction to future sessions)
