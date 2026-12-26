@@ -3,7 +3,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from app.schemas.agent import AgentCreate, AgentOut, AgentUpdate
+from app.schemas.agent import AgentCreate, AgentListItem, AgentOut, AgentUpdate
+from app.utils.auth_deps import require_own_agent
 from app.services.agent_service import (
     create_agent, get_all_agents, get_agent,
     update_agent, delete_agent
@@ -20,23 +21,35 @@ def create_agent_route(agent: AgentCreate, db: Session = Depends(get_db)):
     return create_agent(agent, db)
 
 
-@router.get("/", response_model=list[AgentOut])
+# ציבורי (בחירת סוכן בצ'אט): מזהה ושם בלבד
+@router.get("/", response_model=list[AgentListItem])
 def get_agents_route(db: Session = Depends(get_db)):
     return get_all_agents(db)
 
 
+# חייב להירשם לפני /{agent_id}, אחרת הנתיב הפרמטרי תופס אותו
+@router.get("/health")
+def health_check():
+    print ("health check")
+    return {"status": "ok"}
+
+
 @router.get("/{agent_id}", response_model=AgentOut)
-def get_agent_route(agent_id: str, db: Session = Depends(get_db)):
+def get_agent_route(agent_id: str = Depends(require_own_agent), db: Session = Depends(get_db)):
     return get_agent(agent_id, db)
 
 
 @router.put("/{agent_id}", response_model=AgentOut)
-def update_agent_route(agent_id: str, updates: AgentUpdate, db: Session = Depends(get_db)):
+def update_agent_route(
+        updates: AgentUpdate,
+        agent_id: str = Depends(require_own_agent),
+        db: Session = Depends(get_db),
+):
     return update_agent(agent_id, updates, db)
 
 
 @router.delete("/{agent_id}", status_code=204)
-def delete_agent_route(agent_id: str, db: Session = Depends(get_db)):
+def delete_agent_route(agent_id: str = Depends(require_own_agent), db: Session = Depends(get_db)):
     delete_agent(agent_id, db)
     return
 
@@ -73,9 +86,3 @@ def get_agents_by_name_telegram_links(agent_name: str, db: Session = Depends(get
         })
 
     return {"count": len(results), "agents": results}
-
-
-@router.get("/health")
-def health_check():
-    print ("health check")
-    return {"status": "ok"}

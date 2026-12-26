@@ -22,7 +22,7 @@ All must be true. Anything not run is reported as not checked, never as passed.
 
 ## Before and after a deploy
 
-The maintainer deploys. A reviewer prepares and checks, and never deploys or edits production data.
+Merging to `main` deploys the backend: Fly's GitHub integration runs a production deploy, release command included. So do the "Before" checks before merging. The maintainer merges; a reviewer never merges, deploys or edits production data.
 
 **Before**
 - [ ] Everything above holds for what is on `main` since the last deploy, not only the latest PR.
@@ -34,7 +34,7 @@ The maintainer deploys. A reviewer prepares and checks, and never deploys or edi
 - [ ] Clean checkout of the reviewed `main` commit: `fly deploy` ships the local working tree. Record the
       SHA; it is the next "last deploy".
 
-**Deploy** (backend, from `backend/`): `fly deploy`. The frontend is built separately with `VITE_API_URL`
+**Deploy** (backend): merge to `main`, then watch the deployment on the Fly dashboard. The frontend is built separately with `VITE_API_URL`
 pointing at the backend (gotcha 10); without it the build silently targets `localhost:8000`. Check the
 frontend host shows the new build and the browser console logs the right API URL. To roll it back,
 republish the previous build on that host.
@@ -51,7 +51,8 @@ If the extraction prompt changed, clear `criteria:*` and `criteria_keys` now, be
 - [ ] Telegram: `/start`, pick an agent, search once; a property photo arrives.
 
 **Roll back** if any of these fail: `fly deploy --image <previous image> --skip-release-command`, then repeat the checks. This reverts
-the backend image only, not secrets, the frontend or data.
+the backend image only, not secrets, the frontend or data. Then revert the merge on `main`,
+or the next merge deploys the same change again.
 
 ## Severity
 

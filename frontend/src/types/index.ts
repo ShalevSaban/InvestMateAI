@@ -1,3 +1,6 @@
+// What the public agent list returns
+export type AgentListItem = Pick<Agent, 'id' | 'full_name'>;
+
 export interface Agent {
   id: string;
   email: string;

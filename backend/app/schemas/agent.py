@@ -37,6 +37,14 @@ class AgentOut(BaseModel):
         orm_mode = True
 
 
+class AgentListItem(BaseModel):
+    """What anyone may see about an agent: enough for the chat picker."""
+    id: UUID
+    full_name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class AgentPublic(BaseModel):
     full_name: str
     phone_number: str
