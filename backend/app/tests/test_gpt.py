@@ -26,7 +26,7 @@ class TestCriteriaExtractionFailure:
 
     def _agent_id(self, client):
         agents = client.get("/agents/").json()
-        return next(a["id"] for a in agents if a["email"] == "test@example.com")
+        return next(a["id"] for a in agents if a["full_name"] == "Test User")
 
     def _create_property(self, client, auth_token):
         return client.post(
