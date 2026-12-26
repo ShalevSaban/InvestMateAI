@@ -25,12 +25,12 @@ that predates the diff is listed separately and does not block it, unless the di
 ### 1. Run
 
 ```bash
-DATABASE_URL=sqlite:///./t.db SECRET_KEY=test OPENAI_API_KEY=sk-test PYTHONPATH=backend pytest backend/app/tests -q
+DATABASE_URL=sqlite:////tmp/t.db REDIS_URL=redis://127.0.0.1:1 SECRET_KEY=test OPENAI_API_KEY=sk-test PYTHONPATH=backend pytest backend/app/tests -q
 cd frontend && npm ci && npm run build
 ```
 
 - Never run pytest against a real database: it deletes every agent (gotcha 16).
-- Redis is not mocked (gotcha 17). Point `REDIS_URL` at nothing or a throwaway instance.
+- Redis is not mocked (gotcha 17); the command points `REDIS_URL` at nothing on purpose.
 - For a bug fix, confirm the new test **fails without the fix**.
 - Check CI status on the PR. The security and style steps in CI end in `|| echo`, so a green check
   says nothing about them: read their output.
@@ -51,7 +51,13 @@ Also open the callers of every changed function; most breakage here is at the se
 **Access and privacy**
 - Every endpoint that reads or writes an agent's data authenticates on the server and filters by the
   token's agent, never by an id from the request alone. UI hiding is not access control.
-- Public responses carry only fields a buyer may see. No new listing of agent emails or client questions.
+- Public responses carry only fields a buyer may see. Agent contact data and client questions are never
+  exposed beyond their owner.
+- Login, registration and other public routes resist repeated abuse.
+- Account updates keep the password hash format and the token identity consistent with login.
+- Client questions and listing text reach LLM prompts: treat the output as untrusted, never let it
+  widen what is returned or cross agents.
+- No env, dump or credential files are committed.
 - No secrets, tokens, keys or client questions in logs, error bodies or API responses.
 - Inbound webhooks verify the sender.
 - Uploads check size and type on the server; object keys are not built from client-supplied names.
@@ -60,6 +66,8 @@ Also open the callers of every changed function; most breakage here is at the se
 - The request still finishes with a clear result. Redis client may be `None`.
 - Every outbound call has a timeout and error handling; failures are not cached as answers.
 - No blocking call inside an `async def` handler.
+- A redelivered Telegram update does not repeat LLM calls or replies. User text survives Telegram's
+  Markdown parsing and message length limit.
 
 **LLM quota** (small free daily limit)
 - New call sites cache successful results. Public routes that can reach the LLM are rate-limited.
@@ -116,6 +124,6 @@ Tests: <pytest summary> · build: <result>
 Blocker | Major | Minor
 - file:line — what goes wrong, with the input that triggers it — suggested fix (reproduced | by reading)
 
-Pre-existing (not from this diff)
+Pre-existing (not from this diff; security items go to the maintainer privately, never in the PR)
 Not checked
 ```
