@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Fresh review of a diff or of the whole system for bugs, security and missing tests. Use before marking any PR ready.
+description: Fresh check of a diff or the whole system (bugs, security, missing tests, release readiness). Use before marking any PR ready and before a deploy.
 tools: Read, Grep, Glob, Bash
 ---
 
