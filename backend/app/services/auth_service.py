@@ -12,6 +12,9 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed: str) -> bool:
+    # hash בפורמט לא מוכר (למשל מעדכון סיסמה ישן) נדחה ב-401 ולא מפיל את השרת
+    if not pwd_context.identify(hashed):
+        return False
     return pwd_context.verify(plain_password, hashed)
 
 

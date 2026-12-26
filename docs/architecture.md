@@ -129,7 +129,9 @@ Web chat (Chat.tsx)                  Telegram
         3. whitelist the criteria keys into `filters`
            {city, address, min/max_price, min/max_rooms, min/max_floor, floor,
             property_type, rental_estimate_max, yield_percent, description_filters}
-           + filters["agent_id"] if an agent was resolved
+           + filters["agent_id"] if an agent was selected
+           (agent_id=None searches all agents; an unknown id stops before step 2
+            with error "agent_not_found" and no results)
                           |
         4. property_service.search_properties_by_criteria(filters, db)
            - ilike on city/address, >=/<= ranges on price/rooms/floor
@@ -139,7 +141,8 @@ Web chat (Chat.tsx)                  Telegram
         5. gpt_service.build_response_message(criteria, results, lang)
            -> pure string assembly, Hebrew or English, no LLM call
                           |
-        6. ConversationCache.save_message(agent_id, conv_id, "user", question)
+        6. Only when an agent was selected:
+           ConversationCache.save_message(agent_id, conv_id, "user", question)
            (the "assistant" save is commented out)
            ConversationCache.track_property_mention(agent_id, prop.address) per result
                           |
@@ -220,8 +223,8 @@ any other text      -> if no agent bound: show the menu again
 
 `chat_to_agent` is a plain module-level dict. It is process-local and non-persistent, so a restart
 (or Fly auto-suspend) silently drops every user back to the agent-selection menu. The `"all"` option
-passes the literal string `"all"` as `agent_id`, which resolves to no agent and then trips the
-`agent.id` dereference described in CLAUDE.md gotcha 5.
+passes the literal string `"all"`, which `telegram/handler.py` maps to `agent_id=None` (search all
+agents). If the bound agent no longer exists, the bot says so and shows the agent menu again.
 
 ### 5.5 Image upload
 
