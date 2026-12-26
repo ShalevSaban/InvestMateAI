@@ -18,11 +18,29 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 PROPERTY_TYPES = ('apartment', 'house', 'vacation')
+COLUMNS = {
+    'agents': ('id', 'full_name', 'phone_number', 'email', 'password_hash', 'created_at'),
+    'properties': ('id', 'agent_id', 'city', 'address', 'price', 'yield_percent', 'property_type',
+                   'rooms', 'floor', 'description', 'rental_estimate', 'image_url', 'created_at'),
+}
+
+
+def _require_columns(bind, existing) -> None:
+    """An adopted table must have every column, otherwise the app would fail at query time"""
+    missing = []
+    for table, columns in COLUMNS.items():
+        if table in existing:
+            found = {c['name'] for c in sa.inspect(bind).get_columns(table)}
+            missing += [f'{table}.{c}' for c in columns if c not in found]
+    if missing:
+        raise RuntimeError(f"Existing tables are missing columns: {', '.join(missing)}")
 
 
 def upgrade() -> None:
     bind = op.get_bind()
     existing = set() if context.is_offline_mode() else set(sa.inspect(bind).get_table_names())
+
+    _require_columns(bind, existing)
 
     if 'agents' not in existing:
         op.create_table(

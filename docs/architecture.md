@@ -13,7 +13,7 @@ Everything here was read off the code on 2026-09-12. Where behaviour is uncertai
 
 | Entry point | How it starts | Notes |
 |---|---|---|
-| FastAPI app | `backend/start.sh` -> `alembic upgrade head` (stops the boot on failure) then `uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload` | `--reload` is on in the container image that also ships to Fly.io |
+| FastAPI app | `backend/start.sh` -> `alembic upgrade head` (not on Fly; stops the boot on failure) then `uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload` | `--reload` is on in the container image that also ships to Fly.io |
 | Schema creation | Alembic (`backend/migrations/`); on Fly also as `release_command` before a new version goes live | `0001_baseline` creates only missing tables. Without Docker run `alembic upgrade head` in `backend/` first |
 | Telegram | inbound `POST /telegram/webhook` from Telegram's servers | Webhook registration is done out-of-band; no code in the repo registers it. **[UNVERIFIED]** how/where the webhook URL is set |
 | Frontend | `npm run dev` (Vite, port 3000) or the nginx image built by `frontend/Dockerfile` | nginx also reverse-proxies `/agents/ /auth/ /properties/ /gpt/ /api/` to `http://investmate-backend:8000` |

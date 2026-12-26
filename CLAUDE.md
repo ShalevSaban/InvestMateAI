@@ -56,7 +56,7 @@ Redis `6379`. Postgres data persists in the `pgdata` volume across `docker compo
 Backend without Docker (run from the repo root so `load_dotenv()` finds the root `.env`):
 
 ```bash
-cd backend && uvicorn app.main:app --reload    # Swagger at http://localhost:8000/docs
+cd backend && alembic upgrade head && uvicorn app.main:app --reload    # Swagger at http://localhost:8000/docs
 ```
 
 Frontend: `cd frontend && npm run dev` (port 3000) · `npm run build` (tsc && vite build) ·
@@ -107,7 +107,7 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
    `0001_baseline` creates only missing tables, so databases built the old way are adopted untouched;
    `env.py` drops stamps left by the old, deleted revision chain. The baseline does not alter existing
    tables: an old database may still lack `ON DELETE CASCADE` on `properties.agent_id`. On Fly the
-   upgrade runs as `release_command`. Rolling back to an image from before this change needs
+   upgrade runs as `release_command` (`start.sh` skips it there). Rolling back to an image from before this change needs
    `fly deploy --image <old> --skip-release-command`, because the old migrations always fail.
 2. **`backend/.env` does not exist** — the only env file is the repo-root `.env`. `docker-compose.yml`
    declares `env_file: ./backend/.env` and mounts it, so `docker compose up` fails until that file is
@@ -165,7 +165,8 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
 - [ ] New Redis key -> document it in the key-schema table in `docs/architecture.md`, give it a TTL, and
       handle a `None` client.
 - [ ] Schema change -> ask first, change the model, then from `backend/` against a local database run
-      `alembic revision --autogenerate -m "..."` and review the file. CI runs `alembic check`.
+      `alembic revision --autogenerate -m "..."` and review the file. CI runs `alembic check`, which
+      does not notice new enum values: write that migration by hand.
 - [ ] Re-run `pytest backend/app/tests/ -v` and, for frontend changes, `cd frontend && npm run build`.
 
 ## Context hygiene (instruction to future sessions)

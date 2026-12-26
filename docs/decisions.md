@@ -19,8 +19,8 @@ gotchas listed in [../CLAUDE.md](../CLAUDE.md).
 
 **What changed:** The nine old revisions (which could not run: an import-time `op.get_bind()` and two
 drops of a missing table) were replaced by `0001_baseline`. Alembic now owns the schema:
-`create_tables()` was removed from app startup, a failed upgrade stops the boot, and Fly runs it as
-`release_command`.
+`create_tables()` was removed from app startup, Fly runs the upgrade as `release_command`, and elsewhere `start.sh` runs it and stops on
+failure.
 **Why:** No migration had ever completed, so there was no safe way to change an existing table.
 **Docs touched:** CLAUDE.md, docs/architecture.md.
 
