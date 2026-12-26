@@ -28,7 +28,6 @@ The maintainer deploys. A reviewer prepares and checks, and never deploys or edi
 - [ ] Everything above holds for what is on `main` since the last deploy, not only the latest PR.
 - [ ] New env vars are set as Fly secrets (`fly secrets list` shows names only).
 - [ ] Every model change has a migration (`alembic check` in CI; it misses new enum values).
-      index or enum value on an existing table).
 - [ ] Migration changes are reviewed: Fly runs `alembic upgrade head` against production on each deploy.
 - [ ] A recent database backup exists if the change writes or deletes data differently.
 - [ ] The current release image is noted for rollback (`fly releases --image`).
