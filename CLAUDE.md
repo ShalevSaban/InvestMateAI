@@ -150,6 +150,18 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
 13. Repo has mixed CRLF/LF. Prefer targeted edits; a whole-file rewrite produces a diff of every line.
 14. Tests mock OpenAI globally in `conftest.py`. **A new LLM call site needs its patch target added
     there, or the suite will hit the real API.**
+16. **Running pytest against a real `DATABASE_URL` DELETES ALL AGENTS AND PROPERTIES.** The
+    `clean_agent_db` fixture (`conftest.py:164`) uses `app.database.SessionLocal` — the *real*
+    session, not the SQLite test engine — and deletes every `Agent`; the cascade takes every
+    `Property` with it. `test_empty_agents` and `test_get_agents` use it. So
+    `docker compose exec backend pytest ...` (and `make test`, once its stale service name is fixed)
+    **wipes your local dev database**. Verified the hard way on 2026-09-12. Dump first
+    (`docker compose exec db pg_dump -U postgres realestate > backup.sql`) or point `DATABASE_URL` at
+    a throwaway database before running the suite in a container.
+17. **Redis is NOT mocked in tests.** The suite talks to whatever `REDIS_URL` resolves to, so cached
+    criteria from real usage can silently satisfy a test and bypass its mock. Patch
+    `CacheService.get_search_criteria` / `save_search_criteria` in any test that asserts on
+    extraction behaviour — see the `isolated_cache` fixture in `tests/test_gpt.py`.
 15. `README.md` is outdated (says GPT-4 Turbo, describes a Railway deploy). Trust the code.
 
 ## When making changes

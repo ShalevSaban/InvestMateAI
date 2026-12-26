@@ -15,6 +15,73 @@ gotchas listed in [../CLAUDE.md](../CLAUDE.md).
 
 ---
 
+## 2026-12-26 — Production LLM moved to the Gemini free tier
+
+**What changed:** Fly secrets `LLM_API_KEY`, `LLM_API_BASE` and `LLM_MODEL` now point at Gemini's
+OpenAI-compatible endpoint with `gemini-3.5-flash-lite`. No code change; the defaults in `config.py`
+are still OpenAI. Free-tier limits when set up: 15 RPM, 250K TPM, 500 RPD.
+
+**Why:** LLM calls were failing in production. Free-tier content may be used by Google to improve its
+products, so revisit this before handling sensitive client data.
+
+**Docs touched:** docs/decisions.md.
+
+---
+
+## 2026-12-26 — Retry a cached extraction failure instead of serving it
+
+**What changed:** `chat_service` treats a failed criteria entry read from Redis as a cache miss: it
+calls the LLM again and a success overwrites the entry. Regression test added in `tests/test_gpt.py`.
+
+**Why:** The 2026-09-12 fix recognised such entries but returned the error without retrying, so a
+question that failed under an older build would keep failing for up to `CRITERIA_TTL_DAYS` even after
+the provider was fixed.
+
+**Docs touched:** docs/decisions.md.
+
+---
+
+## 2026-09-12 — Fail loudly on criteria-extraction failure; never cache a failure
+
+**What changed:** `criteria_extraction_failed()` added to `gpt_service.py`. `chat_service` now checks
+it (on cached values too, to neutralise entries written by older builds) and returns an explicit
+`{"error": "criteria_extraction_failed", "results": []}` response instead of searching with empty
+filters. `CacheService.save_search_criteria` refuses such dicts before it even looks at Redis. Five
+regression tests added in `tests/test_gpt.py`, plus an `isolated_cache` fixture.
+
+**Why:** A dead LLM API key in production silently degraded into "return every property" — the
+`except` in `extract_search_criteria` returned `{"_error": ...}`, the filter whitelist dropped the
+key, and the unfiltered search looked like a normal answer. The failure was then cached for
+`CRITERIA_TTL_DAYS`. It went unnoticed because nothing in the chain reported an error.
+
+**Note:** all-null criteria (e.g. "show all properties") are legitimate, so the predicate inspects
+keys, not values.
+
+**Docs touched:** CLAUDE.md (gotchas 16–17), docs/decisions.md.
+
+---
+
+## 2026-09-12 — Two test-harness landmines found
+
+**What changed:** Documented, not fixed (they are pre-existing and fixing them was out of scope).
+
+1. `conftest.py:164`'s `clean_agent_db` fixture deletes every `Agent` via the **real**
+   `SessionLocal`, not the SQLite test engine. Running the suite inside the backend container wiped
+   the local dev Postgres (agents + all cascaded properties). Take a `pg_dump` first, or point
+   `DATABASE_URL` at a throwaway DB.
+2. Redis is not mocked anywhere in the suite, so a criteria entry cached by real usage can satisfy a
+   test and bypass its `extract_search_criteria` mock. This actually happened while writing the new
+   tests; the `isolated_cache` fixture works around it.
+
+**Also reproduced:** CLAUDE.md gotcha 5 (`AttributeError: 'NoneType' object has no attribute 'id'` at
+`chat_service.py:84`) fired from a test as soon as a successful extraction returned a match with no
+`agent_id`. Still unfixed — the one-line fix is to move the `track_property_mention` loop inside the
+existing `if agent:` block.
+
+**Docs touched:** CLAUDE.md (gotchas 16–17), docs/decisions.md.
+
+---
+
 ## 2026-09-12 — First verified Docker run; corrected the Alembic finding
 
 **What changed:** Brought the full stack up with `docker compose up --build` and smoke-tested it end

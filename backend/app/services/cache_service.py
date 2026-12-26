@@ -1,6 +1,7 @@
 import json
 from typing import Optional
 from app.utils.redis_client import get_redis_client
+from app.services.gpt_service import criteria_extraction_failed
 from app.config import Config
 
 
@@ -65,6 +66,13 @@ class CacheService:
         Returns:
             True if saved successfully, False otherwise
         """
+        # Before anything else: never cache a failed extraction. Otherwise the
+        # failure sticks in the cache for CRITERIA_TTL_DAYS (90 days by default)
+        # and keeps returning every property long after the provider is fixed.
+        if criteria_extraction_failed(criteria):
+            print(f"⚠️ Refusing to cache failed criteria extraction: {question[:50]}...")
+            return False
+
         client = CacheService._get_client()
         if not client:
             return False

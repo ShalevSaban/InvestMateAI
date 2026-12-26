@@ -5,12 +5,36 @@ from uuid import UUID
 
 # Updated import
 from app.services.cache_service import CacheService
-from app.services.gpt_service import GPTService, detect_language, build_response_message
+from app.services.gpt_service import (
+    GPTService,
+    detect_language,
+    build_response_message,
+    criteria_extraction_failed,
+)
 from app.services.property_service import search_properties_by_criteria
 from app.models import Agent
 from app.schemas.property import PropertyOut
 from app.services.conversation_cache import ConversationCache
 from uuid import uuid4
+
+
+def _extraction_error_response(lang: str) -> dict:
+    """
+    Honest reply for when we could not interpret the question.
+    Returns empty results - better than returning every property and looking fine.
+    """
+    message = (
+        "מצטערים, לא הצלחנו לנתח את השאלה כרגע. נסו שוב בעוד רגע."
+        if lang == "he"
+        else "Sorry, we couldn't analyze your question right now. Please try again in a moment."
+    )
+    return {
+        "conversation_id": None,
+        "message": message,
+        "filters": {},
+        "results": [],
+        "error": "criteria_extraction_failed",
+    }
 
 
 def process_chat_question(question: str, db: Session, agent_id: Optional[UUID] = None):
@@ -22,8 +46,17 @@ def process_chat_question(question: str, db: Session, agent_id: Optional[UUID] =
 
     # Get criteria (already using Redis cache)
     criteria = CacheService.get_search_criteria(question)
-    if not criteria:
+    # A failure cached by an older build counts as a miss: retry the model, and a
+    # success below overwrites the bad entry.
+    from_cache = not criteria_extraction_failed(criteria)
+    if not from_cache:
         criteria = GPTService.extract_search_criteria(question)
+
+    if criteria_extraction_failed(criteria):
+        print(f"❌ Criteria extraction failed: {criteria.get('_error', 'unparsable model output')}")
+        return _extraction_error_response(lang)
+
+    if not from_cache:
         CacheService.save_search_criteria(question, criteria)
 
     filters = {

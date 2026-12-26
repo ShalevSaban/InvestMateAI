@@ -1,0 +1,19 @@
+# The Dockerfile does `COPY . .`, so without this file every one of these ends
+# up inside the production image. `.env` in particular would bake real
+# credentials into an image layer AND inject compose-only hostnames
+# (DATABASE_URL=...@db:5432) into the container environment.
+.env
+.env.*
+*.bak
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+venv/
+.venv/
+
+.git
+.idea/
+.vscode/

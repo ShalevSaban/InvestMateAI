@@ -14,6 +14,28 @@ openai.api_base = Config.LLM_API_BASE
 MODEL = Config.LLM_MODEL
 
 
+def criteria_extraction_failed(criteria: dict) -> bool:
+    """
+    Did criteria extraction fail?
+
+    extract_search_criteria has two failure modes:
+      * "_error"   - the provider call raised (bad key, unknown model, quota, timeout).
+      * only "_raw" - the model replied with text containing no parsable JSON.
+
+    Without this check `filters` comes out empty, the search returns *every*
+    property, and the reply looks perfectly fine - which is exactly how a
+    provider outage stayed hidden in production.
+
+    Note: valid criteria that are all null (e.g. "show all properties") are NOT
+    a failure, which is why this inspects keys rather than values.
+    """
+    if not criteria:
+        return True
+    if "_error" in criteria:
+        return True
+    return not (set(criteria) - {"_raw"})
+
+
 class GPTService:
     @staticmethod
     def extract_search_criteria(question: str) -> dict:
