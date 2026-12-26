@@ -25,6 +25,14 @@ results, and an `agent_id` matching no agent now returns `error: "agent_not_foun
 
 ---
 
+## 2026-12-26 — Agent management and conversation history require the owner
+
+`GET`/`PUT`/`DELETE /agents/{id}` and the conversation routes now need the agent's own JWT, and the
+public agent list returns only id and name, so one agent's data is no longer open to others.
+`/agents/health` moved above `/{agent_id}` so the wake-up ping is not captured by the protected route.
+
+---
+
 ## 2026-12-26 — Added a review guide and reviewer agent
 
 **What changed:** `REVIEW.md` (change review and whole-system review) and a `reviewer` agent in

@@ -28,18 +28,16 @@ cache cleanup) happens inline on the request that triggers it.
 
 | Router | Prefix | Endpoints | Auth |
 |---|---|---|---|
-| `routes/agents.py` | `/agents` | `POST /`, `GET /`, `GET /{agent_id}`, `PUT /{agent_id}`, `DELETE /{agent_id}`, `GET /{agent_id}/telegram-link`, `GET /by-name/{agent_name}/telegram-link`, `GET /health` | none — agent CRUD is fully unauthenticated |
+| `routes/agents.py` | `/agents` | `POST /`, `GET /`, `GET /{agent_id}`, `PUT /{agent_id}`, `DELETE /{agent_id}`, `GET /{agent_id}/telegram-link`, `GET /by-name/{agent_name}/telegram-link`, `GET /health` | `POST /`, `GET /` (id and name only), telegram links and `/health` are public; `GET`/`PUT`/`DELETE /{agent_id}` are JWT, own record only |
 | `routes/properties.py` | `/properties` | `POST /`, `GET /`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}`, `DELETE /` (all of the agent's), `POST /{id}/upload-image`, `GET /{id}/image-url` | JWT, agent-scoped (except `GET /{id}/image-url`, which is public) |
 | `routes/auth.py` | `/auth` | `POST /login` (OAuth2 password form -> JWT), `POST /logout` (no-op; the client drops the token) | none |
 | `routes/public_properties.py` | `/public` | `GET /properties`, `GET /properties/{id}` | none |
-| `routes/gpt.py` | `/gpt` | `POST /chat` and `POST /chat/`, `GET /cache/stats`, `GET /conversations/{agent_id}`, `DELETE /conversations/{agent_id}` | none |
+| `routes/gpt.py` | `/gpt` | `POST /chat` and `POST /chat/`, `GET /cache/stats`, `GET /conversations/{agent_id}`, `DELETE /conversations/{agent_id}` | conversation routes: JWT, own history only; chat and cache stats are public |
 | `routes/dashboard_insights.py` | `/api/dashboard` | `GET /insights` | JWT |
 | `telegram/webhook.py` | `/telegram` | `POST /webhook` | none (Telegram-facing) |
 
-Note the asymmetry worth knowing before adding endpoints: **only property routes and the dashboard
-are authenticated.** Agent CRUD, the chat endpoint and the conversation-history endpoints are open,
-so `DELETE /agents/{id}` and `DELETE /gpt/conversations/{agent_id}` are unauthenticated destructive
-operations. CORS is `allow_origins=["*"]`.
+Routes that take an `{agent_id}` and expose or change that agent's data use
+`utils/auth_deps.require_own_agent`; another agent's id answers 404. CORS is `allow_origins=["*"]`.
 
 ---
 
@@ -335,8 +333,7 @@ Rules this map encodes:
 | (component) | `PropertyCard.tsx` | `api.getPropertyImageUrl` per card |
 
 `App.tsx` fires a wake-up `fetch(${API_URL}/agents/health)` on mount — this is the one place that
-bypasses `utils/api.ts`, and the endpoint is shadowed (CLAUDE.md gotcha 4), so it 404s while still
-waking the Fly machine.
+bypasses `utils/api.ts`.
 
 `Chat.tsx` has an 8-second timeout around `getAgents()`; on timeout it renders `TelegramFallback`,
 which sends the user to the Telegram bot instead. Provider nesting is
