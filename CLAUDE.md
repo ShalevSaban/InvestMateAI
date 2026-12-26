@@ -127,10 +127,9 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
 4. **`GET /agents/health` is shadowed.** It is registered after `GET /agents/{agent_id}`, so FastAPI
    matches the parameterised route first and returns 404 "Agent not found". The frontend's wake-up ping
    still wakes the suspended Fly machine, which is all it needs.
-5. **Unscoped chat crashes on results.** In `chat_service.process_chat_question`, the
-   `track_property_mention` loop runs outside the `if agent:` guard and dereferences `agent.id`. With
-   `agent_id=None` (or the Telegram "all agents" option, which passes the literal string `"all"`) *and*
-   at least one matching property, it raises `AttributeError`. Tests miss it because the test DB is empty.
+5. **Search scope (fixed 2026-12-26):** `agent_id=None` means all agents (Telegram's `"all"` is mapped to
+   `None` in `telegram/handler.py`). An id that matches no agent returns `error: "agent_not_found"` with no
+   results; never let it fall back to an unfiltered search.
 6. **`DELETE /gpt/conversations/{agent_id}` calls a method that doesn't exist** —
    `ConversationCache.delete_agent_conversations`; the class defines `delete_agent_data`.
 7. **Password updates break login.** `agent_service.update_agent` hashes with

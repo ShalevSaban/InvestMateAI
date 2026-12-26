@@ -15,6 +15,14 @@ gotchas listed in [../CLAUDE.md](../CLAUDE.md).
 
 ---
 
+## 2026-12-26 — Search across all agents works; an unknown agent is an error
+
+**What changed:** A search with no agent (including Telegram's "all agents") no longer returns 500 when it has
+results, and an `agent_id` matching no agent now returns `error: "agent_not_found"` with no results.
+`AgentPublic.phone_number` is optional, so an agent without a phone no longer breaks results.
+**Why:** An unknown id silently dropped the agent filter, so it searched every agent's listings.
+**Docs touched:** CLAUDE.md / docs/architecture.md
+
 ## 2026-12-26 — Production LLM moved to the Gemini free tier
 
 **What changed:** Fly secrets `LLM_API_KEY`, `LLM_API_BASE` and `LLM_MODEL` now point at Gemini's

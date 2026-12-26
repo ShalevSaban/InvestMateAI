@@ -163,6 +163,11 @@ async def telegram_webhook(req: Request, db: Session = Depends(get_db)):
             json={"chat_id": chat_id, "text": result["message"]}
         )
 
+        # הסוכן שנבחר כבר לא קיים – מציגים שוב את תפריט הבחירה
+        if result.get("error") == "agent_not_found":
+            await send_agent_selection_menu(client, chat_id, db)
+            return {"ok": True}
+
         # עבור כל נכס – שולח הודעה נפרדת עם פרטים
         for p in result.get("results", []):
             details = (
@@ -174,7 +179,7 @@ async def telegram_webhook(req: Request, db: Session = Depends(get_db)):
                 f"🪙 Rent: {p.get('rental_estimate', 'N/A')}₪\n"
                 f"📄 {p.get('description', 'No description.')}\n"
                 f"👤 Agent: {p.get('agent', {}).get('full_name', 'N/A')}\n"
-                f"📞 Phone: {p.get('agent', {}).get('phone_number', 'N/A')}"
+                f"📞 Phone: {p.get('agent', {}).get('phone_number') or 'N/A'}"
             )
 
             # שולח טקסט מפורט

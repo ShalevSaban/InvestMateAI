@@ -37,12 +37,37 @@ def _extraction_error_response(lang: str) -> dict:
     }
 
 
+def _agent_not_found_response(lang: str) -> dict:
+    """
+    The requested agent does not exist. Returns empty results: dropping the agent
+    filter would show every agent's properties as if they were the selected one's.
+    """
+    message = (
+        "הסוכן שנבחר לא נמצא. אנא בחרו סוכן אחר."
+        if lang == "he"
+        else "The selected agent was not found. Please choose another agent."
+    )
+    return {
+        "conversation_id": None,
+        "message": message,
+        "filters": {},
+        "results": [],
+        "error": "agent_not_found",
+    }
+
+
 def process_chat_question(question: str, db: Session, agent_id: Optional[UUID] = None):
     question = question.strip()
     lang = detect_language(question)
     print("User ask question:\n", question)
 
-    agent = db.query(Agent).filter(Agent.id == str(agent_id)).first() if agent_id else None
+    # agent_id=None means "search all agents"; any other value must name a real agent
+    agent = None
+    if agent_id is not None:
+        agent = db.query(Agent).filter(Agent.id == str(agent_id)).first()
+        if not agent:
+            print(f"❌ Chat requested for unknown agent: {agent_id}")
+            return _agent_not_found_response(lang)
 
     # Get criteria (already using Redis cache)
     criteria = CacheService.get_search_criteria(question)
@@ -81,8 +106,8 @@ def process_chat_question(question: str, db: Session, agent_id: Optional[UUID] =
         ConversationCache.save_message(str(agent.id), conversation_id, "user", question)
         # ConversationCache.save_message(str(agent.id), conversation_id, "assistant", reply)
 
-    for prop in properties:
-        ConversationCache.track_property_mention(str(agent.id), prop.address)
+        for prop in properties:
+            ConversationCache.track_property_mention(str(agent.id), prop.address)
 
     return {
         "conversation_id": conversation_id,

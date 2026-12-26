@@ -31,6 +31,7 @@ export interface ChatMessage {
 export interface ChatResponse {
   message: string;
   results?: Property[];
+  error?: string;
 }
 
 export interface AuthTokens {
