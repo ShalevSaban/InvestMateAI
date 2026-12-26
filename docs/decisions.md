@@ -15,6 +15,17 @@ gotchas listed in [../CLAUDE.md](../CLAUDE.md).
 
 ---
 
+## 2026-12-26 — Alembic restarted from a single baseline
+
+**What changed:** The nine old revisions (which could not run: an import-time `op.get_bind()` and two
+drops of a missing table) were replaced by `0001_baseline`. Alembic now owns the schema:
+`create_tables()` was removed from app startup, a failed upgrade stops the boot, and Fly runs it as
+`release_command`.
+**Why:** No migration had ever completed, so there was no safe way to change an existing table.
+**Docs touched:** CLAUDE.md, docs/architecture.md.
+
+---
+
 ## 2026-12-26 — Production LLM moved to the Gemini free tier
 
 **What changed:** Fly secrets `LLM_API_KEY`, `LLM_API_BASE` and `LLM_MODEL` now point at Gemini's

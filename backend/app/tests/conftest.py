@@ -10,7 +10,7 @@ from sqlalchemy.pool import StaticPool
 from app.main import app
 
 # Import database
-from app.database import get_db, Base
+from app.database import get_db, Base, engine as app_engine
 
 # Import ALL models to register them
 from app.models.agent import Agent
@@ -28,6 +28,12 @@ def clean_database():
 
     # נקה אחרי
     Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture(autouse=True)
+def app_database_schema():
+    """Some fixtures use the app's own engine; in production Alembic creates its tables"""
+    Base.metadata.create_all(bind=app_engine)
 
 
 @pytest.fixture(autouse=True)

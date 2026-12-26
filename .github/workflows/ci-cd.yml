@@ -42,16 +42,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
 
-      - name: 🧱 Prepare test database
+      - name: 🧱 Migrate test database
+        working-directory: backend
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_realestate
         run: |
-          export PYTHONPATH="${PYTHONPATH}:$(pwd)/backend"
-          python -c "
-          from app.database import Base, engine
-          Base.metadata.create_all(bind=engine)
-          print('✅ Database tables created successfully')
-          "
+          alembic upgrade head
+          alembic check  # fails when a model changed without a migration
 
       - name: 🧪 Run backend tests
         env:

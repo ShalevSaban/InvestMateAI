@@ -13,8 +13,8 @@ Everything here was read off the code on 2026-09-12. Where behaviour is uncertai
 
 | Entry point | How it starts | Notes |
 |---|---|---|
-| FastAPI app | `backend/start.sh` -> `alembic upgrade head` (applies 8 revisions, fails on `548380a83b5f`, rolls back entirely — see CLAUDE.md gotcha 1) then `uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload` | `--reload` is on in the container image that also ships to Fly.io |
-| Schema creation | `app.main:on_startup` -> `database.create_tables()` -> `Base.metadata.create_all()` | This, not Alembic, is what actually builds `agents` and `properties` |
+| FastAPI app | `backend/start.sh` -> `alembic upgrade head` (stops the boot on failure) then `uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload` | `--reload` is on in the container image that also ships to Fly.io |
+| Schema creation | Alembic (`backend/migrations/`); on Fly also as `release_command` before a new version goes live | `0001_baseline` creates only missing tables. Without Docker run `alembic upgrade head` in `backend/` first |
 | Telegram | inbound `POST /telegram/webhook` from Telegram's servers | Webhook registration is done out-of-band; no code in the repo registers it. **[UNVERIFIED]** how/where the webhook URL is set |
 | Frontend | `npm run dev` (Vite, port 3000) or the nginx image built by `frontend/Dockerfile` | nginx also reverse-proxies `/agents/ /auth/ /properties/ /gpt/ /api/` to `http://investmate-backend:8000` |
 | CI | `.github/workflows/ci-cd.yml` on push to `main`/`develop` and PRs to `main` | pytest + safety/bandit/flake8 -> `npm ci && npm run build` -> `docker build backend/` |
@@ -70,9 +70,9 @@ created_at    DateTime                 yield_percent   Numeric
 URL is minted on demand as a 1-hour presigned GET by `GET /properties/{id}/image-url`.
 
 Everything else — conversations, FAQs, peak hours, property mentions, GPT insights, cached search
-criteria — lives **only in Redis**. There are Alembic revisions referencing `insight_logs`,
+criteria — lives **only in Redis**. Older databases may still hold `insight_logs`,
 `cached_questions`, `cached_criteria`, `conversations` and `messages` tables; those models were
-deleted and the tables are historical. Do not resurrect them without a decision entry.
+deleted and no migration touches them. Do not resurrect them without a decision entry.
 
 ---
 
@@ -384,5 +384,4 @@ Things the code does not answer; confirm with the maintainer before relying on e
 4. **`TELEGRAM_TEST_TOKEN` / `TELEGRAM_BOT_TEST_USERNAME`** exist in the local `.env` but no code reads
    them. Leftover, or a staging bot used manually? **[UNVERIFIED]**
 5. Whether the historical `insight_logs` / `cached_questions` / `conversations` / `messages` tables
-   still exist in the production database. Locally they cannot be reasoned about because Alembic does
-   not run. **[UNVERIFIED]**
+   still exist in the production database. **[UNVERIFIED]**

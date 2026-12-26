@@ -19,9 +19,9 @@ Docker Compose for local dev, Fly.io for the deployed backend.
 
 ```
 backend/app/
-  main.py          FastAPI app, router registration, CORS (allow_origins=["*"]), create_tables() on startup
+  main.py          FastAPI app, router registration, CORS (allow_origins=["*"])
   config.py        Config class — most env-var reads live here (aws_s3.py and jwt.py read os.getenv directly)
-  database.py      engine, SessionLocal, Base, get_db() dependency, create_tables()
+  database.py      engine, SessionLocal, Base, get_db() dependency
   models/          SQLAlchemy models — only 2 tables: agent.py, property.py
   schemas/         Pydantic v2 request/response models
   routes/          thin HTTP layer; delegates to services/
@@ -29,7 +29,7 @@ backend/app/
   telegram/        webhook, agent-selection menu, in-memory chat -> agent map
   utils/           jwt.py, auth_deps.py, aws_s3.py, redis_client.py, description_filters.py
   tests/           pytest; SQLite in-memory; OpenAI mocked globally in conftest.py
-backend/migrations/  Alembic (currently broken — see Gotchas)
+backend/migrations/  Alembic; the only thing that creates or changes tables
 frontend/src/      React app; utils/api.ts is the single place backend calls live
 docker-compose.yml   backend:8000, frontend:3000->80, db:5432, redis:6379
 Makefile             common commands (but see Gotchas — service name is stale)
@@ -50,8 +50,7 @@ docker compose logs -f backend
 
 Services: backend `localhost:8000` (Swagger `/docs`), frontend `localhost:3000`, Postgres `5432`,
 Redis `6379`. Postgres data persists in the `pgdata` volume across `docker compose down`.
-Expect a long Alembic traceback in the backend log on every start — see Gotchas 1; the app starts
-regardless. For the frontend to reach the backend from a browser, `frontend/.env.production` must be
+`start.sh` runs `alembic upgrade head` first and does not start the app if it fails (Gotcha 1). For the frontend to reach the backend from a browser, `frontend/.env.production` must be
 `VITE_API_URL=http://localhost:8000` (see Gotcha 10).
 
 Backend without Docker (run from the repo root so `load_dotenv()` finds the root `.env`):
@@ -104,21 +103,12 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
 
 ## Gotchas (all verified against the code, 2026-09-12)
 
-1. **Alembic is broken, in two separate ways** (both observed on a real `docker compose up`):
-   - `migrations/versions/00f9cf82b86c_*.py` calls `op.get_bind()` at *module import* time. Commands
-     that load the revision map outside a migration context — `history`, and anything else that walks
-     the scripts before running them — die with
-     `NameError: ... proxy object has not yet been established`.
-   - `alembic upgrade head` gets past that (the `op` proxy *is* bound during a run), applies 8
-     revisions, then fails on `548380a83b5f` with `UndefinedTable: cached_questions` — because
-     `70d99f1184ce` ("add cached_questions table") has an empty `pass` upgrade, so the table it later
-     drops was never created. Postgres transactional DDL then rolls the **whole** upgrade back, so
-     `alembic_version` is never even created and the identical failure repeats on every boot.
-
-   `start.sh` has no `set -e`, so uvicorn starts anyway and the schema is really created by
-   `create_tables()` (SQLAlchemy metadata). No migration ever creates `agents` or `properties`. A
-   running database therefore contains exactly those two tables and no `alembic_version` row. Do not
-   assume `make migrate` works.
+1. **Alembic owns the schema** (since 2026-12-26; nothing calls `create_all()` in the app).
+   `0001_baseline` creates only missing tables, so databases built the old way are adopted untouched;
+   `env.py` drops stamps left by the old, deleted revision chain. The baseline does not alter existing
+   tables: an old database may still lack `ON DELETE CASCADE` on `properties.agent_id`. On Fly the
+   upgrade runs as `release_command`. Rolling back to an image from before this change needs
+   `fly deploy --image <old> --skip-release-command`, because the old migrations always fail.
 2. **`backend/.env` does not exist** — the only env file is the repo-root `.env`. `docker-compose.yml`
    declares `env_file: ./backend/.env` and mounts it, so `docker compose up` fails until that file is
    created (or the compose file is pointed at the root `.env`).
@@ -174,8 +164,8 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
       `backend/app/tests/conftest.py`.
 - [ ] New Redis key -> document it in the key-schema table in `docs/architecture.md`, give it a TTL, and
       handle a `None` client.
-- [ ] Schema change -> the model in `backend/app/models/` is the source of truth today
-      (`create_tables()`); fixing Alembic first is the right move before relying on migrations.
+- [ ] Schema change -> ask first, change the model, then from `backend/` against a local database run
+      `alembic revision --autogenerate -m "..."` and review the file. CI runs `alembic check`.
 - [ ] Re-run `pytest backend/app/tests/ -v` and, for frontend changes, `cd frontend && npm run build`.
 
 ## Context hygiene (instruction to future sessions)
