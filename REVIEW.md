@@ -1,12 +1,49 @@
-# Code review guide
+# Review guide: checking the system before release
 
-For any reviewer, human or AI, who did not write the change. Two modes: a **change review** (every PR)
-and a **system review** (on request). Read [CLAUDE.md](CLAUDE.md) first; its conventions and gotchas
+How to check this product before work is called finished and before it is deployed:
+[before finishing](#before-work-is-finished), [before and after a deploy](#before-and-after-a-deploy), and
+the two reviews behind them, a **change review** (every PR) and a **system review** (on request). Read [CLAUDE.md](CLAUDE.md) first; its conventions and gotchas
 apply here and are not repeated.
 
 This is a live product with real users and personal data. The repository is **public**: never put a
 secret, personal data, or the details of an unfixed security hole into a file, commit, PR or comment.
 Report those privately to the maintainer.
+
+## Before work is finished
+
+All must be true. Anything not run is reported as not checked, never as passed.
+
+1. Tests and build pass ([commands](#1-run)); CI on the PR is green.
+2. A reviewer who did not write the change did the [change review](#change-review); no Blocker or Major is open.
+3. The changed flow was run end to end, not only unit-tested (`docker compose up --build`, see CLAUDE.md),
+   in Hebrew and English, including its failure path (LLM unreachable, no results).
+4. Docs match the code (CLAUDE.md, `docs/architecture.md`, `docs/decisions.md`).
+5. The report says what changed, what was not tested, the risks, and at most 3 things to click.
+
+## Before and after a deploy
+
+The maintainer deploys. A reviewer prepares and checks, and never deploys or edits production data.
+
+**Before**
+- [ ] Everything above holds for what is on `main` since the last deploy, not only the latest PR.
+- [ ] New env vars are set as Fly secrets (`fly secrets list` shows names only).
+- [ ] No model change that `create_tables()` cannot apply (new or altered column on an existing table).
+- [ ] A recent database backup exists if the change writes or deletes data differently.
+- [ ] The current release image is noted for rollback (`fly releases --image`).
+- [ ] A changed extraction prompt has a plan to clear `criteria:*`.
+
+**Deploy** (backend, from `backend/`): `fly deploy`. The frontend is built separately with `VITE_API_URL`
+pointing at the backend (gotcha 10).
+
+**After** (a few minutes; each chat question may spend LLM quota)
+- [ ] `fly logs`: the app started and there are no new errors. The Alembic traceback is known (gotcha 1).
+- [ ] `https://insvetmate-backend.fly.dev/docs` loads.
+- [ ] Web chat: one Hebrew and one English search with a selected agent return only matching properties.
+- [ ] Web: log in, open the dashboard, see a property with its image.
+- [ ] Telegram: `/start`, pick an agent, search once.
+
+**Roll back** if any of these fail: `fly deploy --image <previous image>`, then repeat the checks. This does
+not undo data changes.
 
 ## Severity
 
