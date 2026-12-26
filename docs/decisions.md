@@ -26,6 +26,17 @@ failure.
 
 ---
 
+## 2026-12-26 — Added a review guide and reviewer agent
+
+**What changed:** `REVIEW.md` (change review and whole-system review) and a `reviewer` agent in
+`.claude/agents/` that follows it.
+
+**Why:** PRs need a fresh review against the same bar, built on this codebase's real failure modes.
+
+**Docs touched:** REVIEW.md, CLAUDE.md, docs/decisions.md.
+
+---
+
 ## 2026-12-26 — Production LLM moved to the Gemini free tier
 
 **What changed:** Fly secrets `LLM_API_KEY`, `LLM_API_BASE` and `LLM_MODEL` now point at Gemini's

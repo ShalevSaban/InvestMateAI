@@ -167,6 +167,8 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
 - [ ] Schema change -> ask first, change the model, then from `backend/` against a local database run
       `alembic revision --autogenerate -m "..."` and review the file. CI runs `alembic check`, which
       does not notice new enum values: write that migration by hand.
+- [ ] Before a PR is ready, have a fresh reviewer follow [REVIEW.md](REVIEW.md)
+      (the `reviewer` agent in `.claude/agents/`).
 - [ ] Re-run `pytest backend/app/tests/ -v` and, for frontend changes, `cd frontend && npm run build`.
 
 ## Context hygiene (instruction to future sessions)
