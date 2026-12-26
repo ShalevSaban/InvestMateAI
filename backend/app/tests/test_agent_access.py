@@ -39,8 +39,8 @@ def conversation_store():
     """Redis is not mocked by the suite, so stub the store and record access."""
     with patch("app.services.conversation_cache.ConversationCache.get_agent_conversations",
                return_value=[{"id": "c1", "messages": []}]) as read, \
-            patch("app.services.conversation_cache.ConversationCache.delete_agent_conversations",
-                  create=True, return_value=1) as delete:
+            patch("app.services.conversation_cache.ConversationCache.delete_agent_data",
+                  return_value=1) as delete:
         yield read, delete
 
 

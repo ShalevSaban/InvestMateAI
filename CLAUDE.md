@@ -130,10 +130,10 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
 5. **Search scope (fixed 2026-12-26):** `agent_id=None` means all agents (Telegram's `"all"` is mapped to
    `None` in `telegram/handler.py`). An id that matches no agent returns `error: "agent_not_found"` with no
    results; never let it fall back to an unfiltered search.
-6. **`DELETE /gpt/conversations/{agent_id}` calls a method that doesn't exist** —
-   `ConversationCache.delete_agent_conversations`; the class defines `delete_agent_data`.
-7. **Password updates break login.** `agent_service.update_agent` hashes with
-   `werkzeug.generate_password_hash`, while login verifies with passlib bcrypt.
+6. **`DELETE /gpt/conversations/{agent_id}` removes analytics too** (FAQs, peak hours, mentions) via
+   `ConversationCache.delete_agent_data`, and returns 503 when Redis cannot do it.
+7. **Keep hashing through `auth_service.hash_password`** (passlib bcrypt). Hashes in any other format,
+   including ones an earlier update bug stored, are rejected at login with 401.
 8. **Assistant replies are never stored.** The `save_message(..., "assistant", reply)` call in
    `chat_service` is commented out, so conversation transcripts — and the text fed to the GPT insight
    generator — contain user messages only.

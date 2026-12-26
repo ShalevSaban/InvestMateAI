@@ -15,6 +15,18 @@ gotchas listed in [../CLAUDE.md](../CLAUDE.md).
 
 ---
 
+## 2026-12-26 — Password update and conversation delete fixed
+
+**What changed:** Password updates hash with the same bcrypt function login verifies, and login
+rejects any other hash format with 401. Deleting conversations now works, and returns 503
+instead of a false success when Redis is unavailable.
+
+**Why:** Both operations failed with a 500, and accounts with an updated password could not log in.
+
+**Docs touched:** CLAUDE.md.
+
+---
+
 ## 2026-12-26 — Search across all agents works; an unknown agent is an error
 
 **What changed:** A search with no agent (including Telegram's "all agents") no longer returns 500 when it has
@@ -24,6 +36,7 @@ results, and an `agent_id` matching no agent now returns `error: "agent_not_foun
 **Docs touched:** CLAUDE.md / docs/architecture.md
 
 ---
+
 
 ## 2026-12-26 — Agent management and conversation history require the owner
 
