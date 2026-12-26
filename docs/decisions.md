@@ -15,6 +15,18 @@ gotchas listed in [../CLAUDE.md](../CLAUDE.md).
 
 ---
 
+## 2026-12-26 — Password update and conversation delete fixed
+
+**What changed:** Password updates hash with the same bcrypt function login verifies, and login also
+accepts the werkzeug hashes the old code stored. Deleting conversations now works, and returns 503
+instead of a false success when Redis is unavailable.
+
+**Why:** Both operations failed with a 500, and accounts with an updated password could not log in.
+
+**Docs touched:** CLAUDE.md.
+
+---
+
 ## 2026-12-26 — Production LLM moved to the Gemini free tier
 
 **What changed:** Fly secrets `LLM_API_KEY`, `LLM_API_BASE` and `LLM_MODEL` now point at Gemini's

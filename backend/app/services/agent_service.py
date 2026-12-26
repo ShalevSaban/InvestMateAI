@@ -1,7 +1,6 @@
 from sqlalchemy.orm import Session
 from app.models.agent import Agent
 from app.schemas.agent import AgentCreate, AgentUpdate
-from werkzeug.security import generate_password_hash
 from fastapi import HTTPException
 from app.services.auth_service import hash_password
 import uuid
@@ -49,7 +48,7 @@ def update_agent(agent_id: str, updates: AgentUpdate, db: Session):
     if updates.phone_number:
         agent.phone_number = updates.phone_number
     if updates.password:
-        agent.password_hash = generate_password_hash(updates.password)
+        agent.password_hash = hash_password(updates.password)
 
     db.commit()
     db.refresh(agent)

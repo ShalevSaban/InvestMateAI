@@ -131,10 +131,10 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
    `track_property_mention` loop runs outside the `if agent:` guard and dereferences `agent.id`. With
    `agent_id=None` (or the Telegram "all agents" option, which passes the literal string `"all"`) *and*
    at least one matching property, it raises `AttributeError`. Tests miss it because the test DB is empty.
-6. **`DELETE /gpt/conversations/{agent_id}` calls a method that doesn't exist** —
-   `ConversationCache.delete_agent_conversations`; the class defines `delete_agent_data`.
-7. **Password updates break login.** `agent_service.update_agent` hashes with
-   `werkzeug.generate_password_hash`, while login verifies with passlib bcrypt.
+6. **`DELETE /gpt/conversations/{agent_id}` removes analytics too** (FAQs, peak hours, mentions) via
+   `ConversationCache.delete_agent_data`, and returns 503 when Redis cannot do it.
+7. **Old password hashes may be werkzeug-format** (set by an earlier update bug). `verify_password`
+   accepts them; new hashes are always passlib bcrypt, so keep hashing through `hash_password`.
 8. **Assistant replies are never stored.** The `save_message(..., "assistant", reply)` call in
    `chat_service` is commented out, so conversation transcripts — and the text fed to the GPT insight
    generator — contain user messages only.

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Body
+from fastapi import APIRouter, Depends, Body, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.services.chat_service import process_chat_question
@@ -45,5 +45,7 @@ def get_agent_conversations(
 @router.delete("/conversations/{agent_id}")
 def delete_agent_conversations(agent_id: str):
     """Delete all conversations for agent"""
-    deleted = ConversationCache.delete_agent_conversations(agent_id)
+    deleted = ConversationCache.delete_agent_data(agent_id)
+    if deleted is None:
+        raise HTTPException(status_code=503, detail="Conversation history is unavailable, nothing was confirmed deleted")
     return {"message": f"Deleted {deleted} conversations"}

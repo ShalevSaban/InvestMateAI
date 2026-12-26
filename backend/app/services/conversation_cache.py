@@ -262,11 +262,14 @@ class ConversationCache:
             print(f"⚠️ Cleanup error: {e}")
 
     @staticmethod
-    def delete_agent_data(agent_id: str) -> int:
-        """Delete all data for an agent"""
+    def delete_agent_data(agent_id: str) -> Optional[int]:
+        """
+        Delete all data for an agent.
+        Returns the number of conversations deleted, or None if nothing could be deleted.
+        """
         client = get_redis_client()
         if not client:
-            return 0
+            return None
 
         try:
             # Get all conversation IDs
@@ -288,11 +291,12 @@ class ConversationCache:
             pipe.delete(f"agent:{agent_id}:total_questions")
 
             results = pipe.execute()
-            deleted = sum(1 for r in results if r)
+            # The first results are one per conversation; 0 means it had already expired
+            deleted = sum(1 for r in results[:len(conv_ids)] if r)
 
-            print(f"🗑️ Deleted {deleted} keys for agent {agent_id}")
+            print(f"🗑️ Deleted {deleted} conversations for agent {agent_id}")
             return deleted
 
         except Exception as e:
             print(f"⚠️ Delete error: {e}")
-            return 0
+            return None

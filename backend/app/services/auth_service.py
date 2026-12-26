@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
+from werkzeug.security import check_password_hash
 from app.models.agent import Agent
 from app.utils.jwt import create_access_token
 from app.schemas.agent import AgentCreate
@@ -12,7 +13,13 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed: str) -> bool:
-    return pwd_context.verify(plain_password, hashed)
+    if pwd_context.identify(hashed):
+        return pwd_context.verify(plain_password, hashed)
+    # חשבונות שסיסמתם עודכנה בעבר נשמרו בפורמט של werkzeug
+    try:
+        return check_password_hash(hashed, plain_password)
+    except ValueError:
+        return False
 
 
 def create_agent(db: Session, agent_data: AgentCreate) -> Agent:
