@@ -175,6 +175,8 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
       handle a `None` client.
 - [ ] Schema change -> the model in `backend/app/models/` is the source of truth today
       (`create_tables()`); fixing Alembic first is the right move before relying on migrations.
+- [ ] Before a PR is ready, have a fresh reviewer follow [REVIEW.md](REVIEW.md)
+      (the `reviewer` agent in `.claude/agents/`).
 - [ ] Re-run `pytest backend/app/tests/ -v` and, for frontend changes, `cd frontend && npm run build`.
 
 ## Context hygiene (instruction to future sessions)
