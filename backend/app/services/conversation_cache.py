@@ -291,8 +291,8 @@ class ConversationCache:
             pipe.delete(f"agent:{agent_id}:total_questions")
 
             results = pipe.execute()
-            # The first results are one per conversation; 0 means it had already expired
-            deleted = sum(1 for r in results[:len(conv_ids)] if r)
+            # Two results per conversation (messages, meta); count meta, 0 means already expired
+            deleted = sum(1 for r in results[1:2 * len(conv_ids):2] if r)
 
             print(f"🗑️ Deleted {deleted} conversations for agent {agent_id}")
             return deleted

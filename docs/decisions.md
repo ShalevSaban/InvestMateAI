@@ -17,8 +17,8 @@ gotchas listed in [../CLAUDE.md](../CLAUDE.md).
 
 ## 2026-12-26 — Password update and conversation delete fixed
 
-**What changed:** Password updates hash with the same bcrypt function login verifies, and login also
-accepts the werkzeug hashes the old code stored. Deleting conversations now works, and returns 503
+**What changed:** Password updates hash with the same bcrypt function login verifies, and login
+rejects any other hash format with 401. Deleting conversations now works, and returns 503
 instead of a false success when Redis is unavailable.
 
 **Why:** Both operations failed with a 500, and accounts with an updated password could not log in.

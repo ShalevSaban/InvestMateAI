@@ -38,18 +38,10 @@ def test_updated_password_works_and_old_one_stops(client):
     assert _login(client, "old-password").status_code == 401
 
 
-def test_account_with_legacy_werkzeug_hash_can_log_in(client):
-    """Accounts updated before the fix hold a werkzeug hash."""
-    agent_id, _ = _register(client)
-    _set_hash(agent_id, generate_password_hash("changed-earlier"))
-
-    assert _login(client, "changed-earlier").status_code == 200
-    assert _login(client, "wrong").status_code == 401
-
-
 def test_unreadable_hash_is_rejected_not_a_crash(client):
+    """Accounts updated before the fix hold a werkzeug hash; it is not accepted."""
     agent_id, _ = _register(client)
 
-    for broken in ("garbage", "unknown$salt$hash"):
-        _set_hash(agent_id, broken)
-        assert _login(client, "anything").status_code == 401
+    for unreadable in (generate_password_hash("changed-earlier"), "garbage"):
+        _set_hash(agent_id, unreadable)
+        assert _login(client, "changed-earlier").status_code == 401

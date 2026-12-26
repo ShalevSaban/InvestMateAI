@@ -110,6 +110,14 @@ def test_expired_conversations_are_not_counted(client, owner, redis):
     assert _delete(client, owner).json() == {"message": "Deleted 0 conversations"}
 
 
+def test_counts_live_conversations_next_to_expired_ones(client, owner, redis):
+    ConversationCache.save_message(owner[0], "c1", "user", "old")
+    ConversationCache.save_message(owner[0], "c2", "user", "new")
+    redis.delete("conv:c1:messages", "conv:c1:meta")
+
+    assert _delete(client, owner).json() == {"message": "Deleted 1 conversations"}
+
+
 def test_redis_down_is_reported_not_claimed_as_success(client, owner):
     with patch("app.services.conversation_cache.get_redis_client", return_value=None):
         response = _delete(client, owner)
