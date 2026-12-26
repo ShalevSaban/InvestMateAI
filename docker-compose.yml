@@ -14,8 +14,10 @@ services:
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/realestate
       - REDIS_URL=redis://redis:6379/0
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy  # start.sh migrates on boot and exits if Postgres is not ready
+      redis:
+        condition: service_started
     volumes:
       - ./backend:/app
       - ./backend/.env:/app/.env:ro
@@ -49,6 +51,11 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: realestate
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d realestate"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
     ports:
       - "5432:5432"
     volumes:

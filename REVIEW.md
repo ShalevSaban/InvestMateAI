@@ -22,20 +22,19 @@ All must be true. Anything not run is reported as not checked, never as passed.
 
 ## Before and after a deploy
 
-The maintainer deploys. A reviewer prepares and checks, and never deploys or edits production data.
+Merging to `main` deploys the backend: Fly's GitHub integration runs a production deploy, release command included. So do the "Before" checks before merging. The maintainer merges; a reviewer never merges, deploys or edits production data.
 
 **Before**
 - [ ] Everything above holds for what is on `main` since the last deploy, not only the latest PR.
 - [ ] New env vars are set as Fly secrets (`fly secrets list` shows names only).
-- [ ] No model change that `create_tables()` cannot apply (added, altered or removed column, constraint,
-      index or enum value on an existing table).
-- [ ] Migration changes are reviewed: `start.sh` runs `alembic upgrade head` against production.
+- [ ] Every model change has a migration (`alembic check` in CI; it misses new enum values).
+- [ ] Migration changes are reviewed: Fly runs `alembic upgrade head` against production on each deploy.
 - [ ] A recent database backup exists if the change writes or deletes data differently.
 - [ ] The current release image is noted for rollback (`fly releases --image`).
 - [ ] Clean checkout of the reviewed `main` commit: `fly deploy` ships the local working tree. Record the
       SHA; it is the next "last deploy".
 
-**Deploy** (backend, from `backend/`): `fly deploy`. The frontend is built separately with `VITE_API_URL`
+**Deploy** (backend): merge to `main`, then watch the deployment on the Fly dashboard. The frontend is built separately with `VITE_API_URL`
 pointing at the backend (gotcha 10); without it the build silently targets `localhost:8000`. Check the
 frontend host shows the new build and the browser console logs the right API URL. To roll it back,
 republish the previous build on that host.
@@ -43,7 +42,7 @@ republish the previous build on that host.
 If the extraction prompt changed, clear `criteria:*` and `criteria_keys` now, before the checks.
 
 **After** (a few minutes; each chat question may spend LLM quota)
-- [ ] `fly logs`: the app started and there are no new errors. The Alembic traceback is known (gotcha 1).
+- [ ] `fly logs`: the release command succeeded, the app started and there are no new errors.
 - [ ] Redis works: no `Redis connection failed`, and a repeated search logs `Cache HIT`. Without Redis
       everything still looks fine while each search spends LLM quota.
 - [ ] `https://insvetmate-backend.fly.dev/docs` loads.
@@ -51,8 +50,9 @@ If the extraction prompt changed, clear `criteria:*` and `criteria_keys` now, be
 - [ ] Web: log in, open the dashboard, see a property with its image.
 - [ ] Telegram: `/start`, pick an agent, search once; a property photo arrives.
 
-**Roll back** if any of these fail: `fly deploy --image <previous image>`, then repeat the checks. This reverts
-the backend image only, not secrets, the frontend or data.
+**Roll back** if any of these fail: `fly deploy --image <previous image> --skip-release-command`, then repeat the checks. This reverts
+the backend image only, not secrets, the frontend or data. Then revert the merge on `main`,
+or the next merge deploys the same change again.
 
 ## Severity
 
@@ -123,8 +123,7 @@ Also open the callers of every changed function; most breakage here is at the se
 - Inputs the database rejects (nulls, bad enum, over-long strings) return 4xx, not 500.
 - Optional model columns stay optional in response schemas.
 - Deletes also clean Redis keys and S3 objects. New Redis keys have a TTL and a bound.
-- A schema change needs the maintainer's approval first; `create_tables()` does not alter existing
-  tables and Alembic is broken (gotcha 1).
+- A schema change needs the maintainer's approval first and an Alembic migration (gotcha 1).
 
 **Frontend**
 - Calls go through `utils/api.ts`; `types/index.ts` matches what the backend really returns.

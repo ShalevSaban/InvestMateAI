@@ -2,7 +2,6 @@ from fastapi import FastAPI
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from app.database import create_tables
 from app.telegram.webhook import router as telegram_router
 from app.routes import agents, properties, auth, public_properties, gpt, dashboard_insights
 
@@ -28,10 +27,3 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-
-
-@app.on_event("startup")
-def on_startup():
-    create_tables()

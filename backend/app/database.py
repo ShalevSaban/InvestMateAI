@@ -19,12 +19,3 @@ def get_db():
         yield db
     finally:
         db.close()
-
-
-# ✅ יצירת טבלאות (אם צריך להריץ ידנית)
-def create_tables():
-    from app.models.agent import Agent
-    from app.models.property import Property
-
-
-    Base.metadata.create_all(bind=engine)

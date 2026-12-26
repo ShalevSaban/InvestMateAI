@@ -5,6 +5,10 @@ primary_region = 'fra'
 [build]
   dockerfile = "Dockerfile"
 
+[deploy]
+  # Runs once before the new version goes live. If it fails, the old version keeps serving
+  release_command = 'alembic upgrade head'
+
 [env]
   PORT = "8000"
 

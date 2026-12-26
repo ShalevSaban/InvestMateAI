@@ -15,6 +15,17 @@ gotchas listed in [../CLAUDE.md](../CLAUDE.md).
 
 ---
 
+## 2026-12-26 — Alembic restarted from a single baseline
+
+**What changed:** The nine old revisions (which could not run: an import-time `op.get_bind()` and two
+drops of a missing table) were replaced by `0001_baseline`. Alembic now owns the schema:
+`create_tables()` was removed from app startup, Fly runs the upgrade as `release_command`, and elsewhere `start.sh` runs it and stops on
+failure.
+**Why:** No migration had ever completed, so there was no safe way to change an existing table.
+**Docs touched:** CLAUDE.md, docs/architecture.md.
+
+---
+
 ## 2026-12-26 — Password update and conversation delete fixed
 
 **What changed:** Password updates hash with the same bcrypt function login verifies, and login
@@ -36,7 +47,6 @@ results, and an `agent_id` matching no agent now returns `error: "agent_not_foun
 **Docs touched:** CLAUDE.md / docs/architecture.md
 
 ---
-
 
 ## 2026-12-26 — Agent management and conversation history require the owner
 
