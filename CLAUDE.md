@@ -127,10 +127,9 @@ The LLM client is the **legacy `openai==0.28.1` SDK** (`openai.ChatCompletion.cr
    `make test` / `make upgrade` / `make logs` target is stale.
 4. **Static `/agents/...` routes must be registered before `/{agent_id}`**, or the parameterised route
    captures them.
-5. **Unscoped chat crashes on results.** In `chat_service.process_chat_question`, the
-   `track_property_mention` loop runs outside the `if agent:` guard and dereferences `agent.id`. With
-   `agent_id=None` (or the Telegram "all agents" option, which passes the literal string `"all"`) *and*
-   at least one matching property, it raises `AttributeError`. Tests miss it because the test DB is empty.
+5. **Search scope (fixed 2026-12-26):** `agent_id=None` means all agents (Telegram's `"all"` is mapped to
+   `None` in `telegram/handler.py`). An id that matches no agent returns `error: "agent_not_found"` with no
+   results; never let it fall back to an unfiltered search.
 6. **`DELETE /gpt/conversations/{agent_id}` removes analytics too** (FAQs, peak hours, mentions) via
    `ConversationCache.delete_agent_data`, and returns 503 when Redis cannot do it.
 7. **Keep hashing through `auth_service.hash_password`** (passlib bcrypt). Hashes in any other format,
