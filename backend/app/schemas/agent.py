@@ -47,6 +47,6 @@ class AgentListItem(BaseModel):
 
 class AgentPublic(BaseModel):
     full_name: str
-    phone_number: str
+    phone_number: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)

@@ -115,10 +115,12 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
                   <User size={16} />
                   <span className="font-medium">{property.agent.full_name}</span>
                 </div>
-                <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-400">
-                  <Phone size={16} />
-                  <span>{property.agent.phone_number}</span>
-                </div>
+                {property.agent.phone_number && (
+                  <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-400">
+                    <Phone size={16} />
+                    <span>{property.agent.phone_number}</span>
+                  </div>
+                )}
               </div>
             </div>
           )}

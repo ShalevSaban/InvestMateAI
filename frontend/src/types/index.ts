@@ -5,7 +5,7 @@ export interface Agent {
   id: string;
   email: string;
   full_name: string;
-  phone_number: string;
+  phone_number: string | null;
   agency_name?: string;
   license_number?: string;
 }
@@ -34,6 +34,7 @@ export interface ChatMessage {
 export interface ChatResponse {
   message: string;
   results?: Property[];
+  error?: string;
 }
 
 export interface AuthTokens {

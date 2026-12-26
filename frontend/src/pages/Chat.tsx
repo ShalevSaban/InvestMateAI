@@ -94,7 +94,7 @@ export const Chat: React.FC = () => {
       const assistantMessage: Message = {
         role: 'assistant',
         content: response.message,
-        properties: response.results,
+        properties: response.error ? undefined : response.results,
       };
       setMessages([userMessage, assistantMessage]);
     } catch (error) {
@@ -227,7 +227,7 @@ export const Chat: React.FC = () => {
                       const assistantMessage: Message = {
                         role: 'assistant',
                         content: response.message,
-                        properties: response.results,
+                        properties: response.error ? undefined : response.results,
                       };
                       setMessages([userMessage, assistantMessage]);
                     } catch (error) {
