@@ -1,5 +1,6 @@
 import {
   Agent,
+  AgentListItem,
   Property,
   ChatResponse,
   AuthTokens,
@@ -57,7 +58,7 @@ export const api = {
   },
 
   // 🧍‍♂️ Agents
-  async getAgents(): Promise<Agent[]> {
+  async getAgents(): Promise<AgentListItem[]> {
     const response = await fetchWithBase('/agents/');
     if (!response.ok) {
       throw new Error('Failed to fetch agents');

@@ -15,6 +15,12 @@ gotchas listed in [../CLAUDE.md](../CLAUDE.md).
 
 ---
 
+## 2026-12-26 — Agent management and conversation history require the owner
+
+`GET`/`PUT`/`DELETE /agents/{id}` and the conversation routes now need the agent's own JWT, and the
+public agent list returns only id and name, so one agent's data is no longer open to others.
+`/agents/health` moved above `/{agent_id}` so the wake-up ping is not captured by the protected route.
+
 ## 2026-12-26 — Production LLM moved to the Gemini free tier
 
 **What changed:** Fly secrets `LLM_API_KEY`, `LLM_API_BASE` and `LLM_MODEL` now point at Gemini's

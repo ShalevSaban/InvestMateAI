@@ -1,4 +1,5 @@
 
+from uuid import UUID
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -22,3 +23,14 @@ def get_current_agent(
         raise HTTPException(status_code=404, detail="Agent not found")
 
     return agent
+
+
+def require_own_agent(
+        agent_id: UUID,
+        current_agent: Agent = Depends(get_current_agent)
+) -> str:
+    """For /{agent_id} routes: only the agent themselves may pass. Returns the id."""
+    # 404 ולא 403, כדי לא לחשוף אילו מזהים קיימים
+    if current_agent.id != str(agent_id):
+        raise HTTPException(status_code=404, detail="Not found or unauthorized")
+    return current_agent.id

@@ -58,19 +58,24 @@ class TestAgents:
 
         # 3. Verify actual data
         agents = response.json()
-        emails = [agent["email"] for agent in agents]
-        assert "john@example.com" in emails
-        assert "davidmoses@example.com" in emails
+        names = [agent["full_name"] for agent in agents]
+        assert "John Doe" in names
+        assert "David Moses" in names
 
         # 4. Check structure
         assert "id" in agents[0]
         assert "password" not in agents[0]
+        assert "email" not in agents[0]
 
     def test_get_agent_by_id(self, client, sample_agent):
         """Test getting specific agent by ID"""
         agent_id = sample_agent["id"]
 
-        response = client.get(f"/agents/{agent_id}")
+        token = client.post("/auth/login", data={
+            "username": sample_agent["email"], "password": "password123"
+        }).json()["access_token"]
+
+        response = client.get(f"/agents/{agent_id}", headers={"Authorization": f"Bearer {token}"})
 
         assert response.status_code == 200
         assert response.json()["email"] == sample_agent["email"]

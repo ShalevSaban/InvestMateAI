@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
 import { PropertyCard } from '@/components/PropertyCard';
 import { api } from '@/utils/api';
-import { Agent, Property } from '@/types';
+import { AgentListItem, Property } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import houseIcon from '@/assets/house.png';
 import {Loader} from '@/components/ui/Loader'
@@ -27,7 +27,7 @@ const SUGGESTION_QUESTIONS = [
 ];
 
 export const Chat: React.FC = () => {
-  const [agents, setAgents] = useState<Agent[]>([]);
+  const [agents, setAgents] = useState<AgentListItem[]>([]);
   const [selectedAgentId, setSelectedAgentId] = useState<string>('');
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
